@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FoodScanner — Scan Any Food Product</title>
+  <meta name="description"
+    content="Scan food product barcodes to instantly discover Nutri-Score, NOVA group, Eco-Score, and full nutritional information powered by OpenFoodFacts." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;700&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+  <!-- ─── APP SHELL ─── -->
+  <div id="app">
+
+    <!-- HEADER -->
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand">
+          <span class="brand-icon">🥗</span>
+          <span class="brand-name">FoodScanner</span>
+        </div>
+        <div id="historyBadge" class="history-badge hidden">0</div>
+      </div>
+    </header>
+
+    <!-- ─── VIEW: SCANNER ─── -->
+    <section id="view-scanner" class="view active">
+      <div class="scanner-hero">
+        <p class="scanner-subtext">Scan a barcode or search manually &nbsp;🇮🇳 Optimised for India (GS1 · 890)</p>
+
+        <!-- Camera viewport -->
+        <div class="camera-wrap" id="cameraWrap">
+          <video id="cameraFeed" autoplay playsinline muted></video>
+          <div class="scan-frame">
+            <div class="corner tl"></div>
+            <div class="corner tr"></div>
+            <div class="corner bl"></div>
+            <div class="corner br"></div>
+            <div class="laser"></div>
+          </div>
+          <div id="cameraStatus" class="camera-status">
+            <div class="camera-icon">📷</div>
+            <p>Tap to activate camera</p>
+          </div>
+        </div>
+
+        <!-- Camera action buttons -->
+        <div class="scanner-actions">
+          <button id="startScanBtn" class="btn btn-primary btn-scan" aria-label="Start scanning">
+            <span class="btn-icon">📷</span> Start Scanning
+          </button>
+          <button id="stopScanBtn" class="btn btn-ghost btn-scan hidden" aria-label="Stop scanning">
+            <span class="btn-icon">⏹️</span> Stop
+          </button>
+        </div>
+
+        <!-- Divider -->
+        <div class="divider">
+          <span>or enter barcode manually</span>
+        </div>
+
+        <!-- Manual input -->
+        <div class="manual-input-wrap">
+          <input id="barcodeInput" type="text" inputmode="numeric" pattern="[0-9]*"
+            placeholder="e.g. 8901058851390 (Maggi)" class="barcode-input" aria-label="Enter barcode number"
+            autocomplete="off" />
+          <button id="searchBtn" class="btn btn-secondary" aria-label="Search product">
+            <span>Search</span>
+            <span class="btn-arrow">→</span>
+          </button>
+        </div>
+        <p class="barcode-hint">🇮🇳 Try Indian products: <span class="barcode-example" data-code="8901058851390">Maggi
+            Noodles</span> · <span class="barcode-example" data-code="8901519009021">Amul Butter</span> · <span
+            class="barcode-example" data-code="8901323002734">Parle-G</span></p>
+      </div>
+    </section>
+
+    <!-- ─── VIEW: LOADING ─── -->
+    <section id="view-loading" class="view">
+      <div class="loading-center">
+        <div class="loader-ring">
+          <div></div>
+          <div></div>
+          <div></div>
+          <div></div>
+        </div>
+        <p class="loading-text">Fetching product info…</p>
+        <p class="loading-sub" id="loadingBarcode"></p>
+      </div>
+    </section>
+
+    <!-- ─── VIEW: PRODUCT ─── -->
+    <section id="view-product" class="view">
+      <div class="product-scroll">
+        <!-- back button -->
+        <button id="backBtn" class="btn btn-back" aria-label="Back to scanner">
+          ← Back
+        </button>
+
+        <!-- Product Card -->
+        <div class="product-card" id="productCard">
+          <!-- Filled dynamically by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── VIEW: HISTORY ─── -->
+    <section id="view-history" class="view">
+      <div class="history-header">
+        <h2 class="history-title">Scan History</h2>
+        <button id="clearHistoryBtn" class="btn btn-ghost-sm">Clear All</button>
+      </div>
+      <div id="historyList" class="history-list">
+        <!-- filled by JS -->
+      </div>
+      <div id="historyEmpty" class="history-empty hidden">
+        <div class="empty-icon">🔍</div>
+        <p>No scans yet.<br>Scan a product to see it here.</p>
+      </div>
+    </section>
+
+    <!-- ─── VIEW: ERROR ─── -->
+    <section id="view-error" class="view">
+      <div class="error-center">
+        <div class="error-icon">😕</div>
+        <h2 id="errorTitle" class="error-title">Product Not Found</h2>
+        <p id="errorMsg" class="error-msg">We couldn't find this barcode in the OpenFoodFacts database.</p>
+        <button id="retryBtn" class="btn btn-primary">Try Again</button>
+      </div>
+    </section>
+
+    <!-- ─── BOTTOM NAV ─── -->
+    <nav class="bottom-nav" role="navigation" aria-label="App navigation">
+      <button class="nav-btn active" data-view="scanner" aria-label="Scanner">
+        <span class="nav-icon">📷</span>
+        <span class="nav-label">Scanner</span>
+      </button>
+      <button class="nav-btn" data-view="history" aria-label="History">
+        <span class="nav-icon">🕐</span>
+        <span class="nav-label">History</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ZXing barcode scanner library -->
+  <script src="https://unpkg.com/@zxing/library@0.19.1/umd/index.min.js"></script>
+  <script src="app.js"></script>
+</body>
+
+</html>
